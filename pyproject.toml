@@ -28,7 +28,7 @@ PyYAML = "^6.0.3"
 Jinja2 = "^3.1.6"
 jsonschema = "^4.17.3"
 compose-x-common = "^1.4"
-flatdict = "^4.0.1"
+flatdict = "^4.1.0"
 aws-cfn-custom-resource-resolve-parser = "^0.3.2"
 dacite = "^1.9"
 
