@@ -1,0 +1,170 @@
+# CI for ecs-files-composer on Forgejo Actions.
+#
+# The job logic lives in the Makefile (lint / test / docs) so that any
+# runner -- Forgejo, GitHub Actions, AWS CodeBuild or a laptop -- executes
+# the exact same entry points. The workflows only handle environment setup.
+#
+# Notes:
+# - `runs-on: ubuntu-latest` must match a label your forgejo-runner
+#   declares (check the `runner.labels` section of the runner's
+#   config.yml, or `forgejo-runner list` on the runner host).
+# - Container images come from the public ECR mirror of docker.io
+#   (anonymous pulls, no rate limits).
+# - Steps are plain shell: no JS-based actions, so the job containers
+#   do not need node installed. Checkout is a shell git clone using
+#   the job-scoped github.token.
+# - Cross-job dependency caching is scripts/ci-cache.sh -- a shell
+#   client for the act-runner cache server (actions/cache@v4 is a
+#   Node action fetched from github.com, unreachable from this
+#   network). It is best-effort: cache problems never fail a job.
+# - Lint runs flake8 (installed on the fly): pre-commit itself cannot
+#   run here because its hook repositories are only reachable on
+#   github.com, which this runner network cannot reach. Use pre-commit
+#   locally.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (flake8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: public.ecr.aws/docker/library/python:3.12
+    steps:
+      - name: Check out repository
+        env:
+          GIT_SERVER: ${{ github.server_url }}
+          GIT_REPO: ${{ github.repository }}
+          GIT_TOKEN: ${{ github.token }}
+          GIT_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$GIT_REF" \
+            "$(printf '%s' "$GIT_SERVER" | sed "s#^https://#https://x-access-token:${GIT_TOKEN}@#")/$GIT_REPO.git" .
+      - name: Install flake8
+        run: python -m pip install --no-cache-dir flake8
+      - name: Lint
+        run: make lint
+
+  tests:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    container:
+      image: public.ecr.aws/docker/library/python:${{ matrix.python }}
+    steps:
+      - name: Check out repository
+        env:
+          GIT_SERVER: ${{ github.server_url }}
+          GIT_REPO: ${{ github.repository }}
+          GIT_TOKEN: ${{ github.token }}
+          GIT_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$GIT_REF" \
+            "$(printf '%s' "$GIT_SERVER" | sed "s#^https://#https://x-access-token:${GIT_TOKEN}@#")/$GIT_REPO.git" .
+      - name: Restore dependency cache
+        env:
+          CACHE_KEY: "efc-poetry-py${{ matrix.python }}"
+        run: |
+          chmod +x scripts/ci-cache.sh
+          scripts/ci-cache.sh restore "$CACHE_KEY" poetry.lock \
+            "$(pwd)/.venv" /root/.cache/pypoetry /root/.cache/pip
+      - name: Install Poetry
+        run: python -m pip install poetry
+      - name: Install dependencies
+        run: poetry install --with dev --no-interaction
+      - name: Save dependency cache
+        env:
+          CACHE_KEY: "efc-poetry-py${{ matrix.python }}"
+        run: |
+          VENV="$(pwd)/.venv"
+          [ -d "$VENV" ] || VENV="$(poetry env info --path 2>/dev/null || true)"
+          scripts/ci-cache.sh save "$CACHE_KEY" poetry.lock \
+            "$VENV" /root/.cache/pypoetry /root/.cache/pip
+      - name: Run tests
+        run: make test
+
+  docs:
+    name: Docs build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: public.ecr.aws/docker/library/python:3.12
+    steps:
+      - name: Check out repository
+        env:
+          GIT_SERVER: ${{ github.server_url }}
+          GIT_REPO: ${{ github.repository }}
+          GIT_TOKEN: ${{ github.token }}
+          GIT_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$GIT_REF" \
+            "$(printf '%s' "$GIT_SERVER" | sed "s#^https://#https://x-access-token:${GIT_TOKEN}@#")/$GIT_REPO.git" .
+      - name: Restore dependency cache
+        run: |
+          chmod +x scripts/ci-cache.sh
+          scripts/ci-cache.sh restore "efc-poetry-py3.12-docs" poetry.lock \
+            "$(pwd)/.venv" /root/.cache/pypoetry /root/.cache/pip
+      - name: Install Poetry
+        run: python -m pip install poetry
+      - name: Install dependencies
+        run: poetry install --with dev --no-interaction
+      - name: Save dependency cache
+        run: |
+          VENV="$(pwd)/.venv"
+          [ -d "$VENV" ] || VENV="$(poetry env info --path 2>/dev/null || true)"
+          scripts/ci-cache.sh save "efc-poetry-py3.12-docs" poetry.lock \
+            "$VENV" /root/.cache/pypoetry /root/.cache/pip
+      - name: Build HTML docs
+        env:
+          BROWSER: ":"
+        run: make docs
+
+  build:
+    name: Package build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: public.ecr.aws/docker/library/python:3.12
+    steps:
+      - name: Check out repository
+        env:
+          GIT_SERVER: ${{ github.server_url }}
+          GIT_REPO: ${{ github.repository }}
+          GIT_TOKEN: ${{ github.token }}
+          GIT_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$GIT_REF" \
+            "$(printf '%s' "$GIT_SERVER" | sed "s#^https://#https://x-access-token:${GIT_TOKEN}@#")/$GIT_REPO.git" .
+      - name: Restore dependency cache
+        run: |
+          chmod +x scripts/ci-cache.sh
+          scripts/ci-cache.sh restore "efc-poetry-py3.12-build" poetry.lock \
+            "$(pwd)/.venv" /root/.cache/pypoetry /root/.cache/pip
+      - name: Install Poetry
+        run: python -m pip install poetry
+      - name: Install dependencies
+        run: poetry install --with dev --no-interaction
+      - name: Save dependency cache
+        run: |
+          VENV="$(pwd)/.venv"
+          [ -d "$VENV" ] || VENV="$(poetry env info --path 2>/dev/null || true)"
+          scripts/ci-cache.sh save "efc-poetry-py3.12-build" poetry.lock \
+            "$VENV" /root/.cache/pypoetry /root/.cache/pip
+      - name: Build and check distributions
+        run: |
+          poetry build --no-interaction
+          poetry run twine check dist/*
