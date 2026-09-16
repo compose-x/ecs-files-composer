@@ -3,9 +3,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, List, Optional, Union
 
 S3Uri = str
 
@@ -25,17 +24,17 @@ class Context(str, Enum):
 
 @dataclass
 class IgnoreFailureItem:
-    commands: Optional[bool] = False
-    mode: Optional[bool] = False
-    owner: Optional[bool] = False
-    source_download: Optional[bool] = False
+    commands: bool | None = False
+    mode: bool | None = False
+    owner: bool | None = False
+    source_download: bool | None = False
 
 
 @dataclass
 class UrlDef:
-    Url: Optional[str] = None
-    Username: Optional[str] = None
-    Password: Optional[str] = None
+    Url: str | None = None
+    Username: str | None = None
+    Password: str | None = None
 
 
 @dataclass
@@ -44,13 +43,13 @@ class IamOverrideDef:
     When source points to AWS, allows to indicate if another role should be used
     """
 
-    RoleArn: Optional[str] = None
-    SessionName: Optional[str] = "S3File@EcsConfigComposer"
-    ExternalId: Optional[str] = None
-    RegionName: Optional[str] = None
-    AccessKeyId: Optional[str] = None
-    SecretAccessKey: Optional[str] = None
-    SessionToken: Optional[str] = None
+    RoleArn: str | None = None
+    SessionName: str | None = "S3File@EcsConfigComposer"
+    ExternalId: str | None = None
+    RegionName: str | None = None
+    AccessKeyId: str | None = None
+    SecretAccessKey: str | None = None
+    SessionToken: str | None = None
 
 
 @dataclass
@@ -59,87 +58,87 @@ class CommandsDefItem:
     Command to run with options
     """
 
-    command: Optional[str] = None
-    display_output: Optional[bool] = False
-    ignore_error: Optional[bool] = False
+    command: str | None = None
+    display_output: bool | None = False
+    ignore_error: bool | None = False
 
 
-CommandsDef = List[Union[str, CommandsDefItem]]
+CommandsDef = list[str | CommandsDefItem]
 
 
 @dataclass
 class X509CertDef:
     keyFileName: str
     certFileName: str
-    dir_path: Optional[str] = None
-    emailAddress: Optional[str] = "files-composer@compose-x.tld"
-    commonName: Optional[str] = None
-    countryName: Optional[str] = "ZZ"
-    localityName: Optional[str] = "Anywhere"
-    stateOrProvinceName: Optional[str] = "Shire"
-    organizationName: Optional[str] = "NoOne"
-    organizationUnitName: Optional[str] = "Automation"
-    validityEndInSeconds: Optional[float] = 8035200
-    group: Optional[str] = "root"
-    owner: Optional[str] = "root"
+    dir_path: str | None = None
+    emailAddress: str | None = "files-composer@compose-x.tld"
+    commonName: str | None = None
+    countryName: str | None = "ZZ"
+    localityName: str | None = "Anywhere"
+    stateOrProvinceName: str | None = "Shire"
+    organizationName: str | None = "NoOne"
+    organizationUnitName: str | None = "Automation"
+    validityEndInSeconds: float | None = 8035200
+    group: str | None = "root"
+    owner: str | None = "root"
 
 
 @dataclass
 class Certificates:
-    x509: Optional[Dict[str, X509CertDef]] = None
+    x509: dict[str, X509CertDef] | None = None
 
 
 @dataclass
 class Commands:
-    post: Optional[CommandsDef] = None
-    pre: Optional[CommandsDef] = None
+    post: CommandsDef | None = None
+    pre: CommandsDef | None = None
 
 
 @dataclass
 class SsmDef:
-    ParameterName: Optional[str] = None
-    IamOverride: Optional[IamOverrideDef] = None
+    ParameterName: str | None = None
+    IamOverride: IamOverrideDef | None = None
 
 
 @dataclass
 class SecretDef:
     SecretId: str
-    VersionId: Optional[str] = None
-    VersionStage: Optional[str] = None
-    JsonKey: Optional[str] = None
-    IamOverride: Optional[IamOverrideDef] = None
+    VersionId: str | None = None
+    VersionStage: str | None = None
+    JsonKey: str | None = None
+    IamOverride: IamOverrideDef | None = None
 
 
 @dataclass
 class S3Def:
-    S3Uri: Optional[S3Uri] = None
-    ComposeXUri: Optional[ComposeXUri] = None
-    BucketName: Optional[str] = None
-    BucketRegion: Optional[str] = None
-    Key: Optional[str] = None
-    IamOverride: Optional[IamOverrideDef] = None
+    S3Uri: S3Uri | None = None
+    ComposeXUri: ComposeXUri | None = None
+    BucketName: str | None = None
+    BucketRegion: str | None = None
+    Key: str | None = None
+    IamOverride: IamOverrideDef | None = None
 
 
 @dataclass
 class SourceDef:
-    Url: Optional[UrlDef] = None
-    Ssm: Optional[SsmDef] = None
-    S3: Optional[S3Def] = None
-    Secret: Optional[SecretDef] = None
+    Url: UrlDef | None = None
+    Ssm: SsmDef | None = None
+    S3: S3Def | None = None
+    Secret: SecretDef | None = None
 
 
 @dataclass
 class FileDef:
-    path: Optional[str] = None
-    content: Optional[str] = None
-    source: Optional[SourceDef] = None
-    encoding: Optional[Encoding] = "plain"
-    group: Optional[str] = "root"
-    owner: Optional[str] = "root"
-    mode: Optional[str] = "0644"
-    context: Optional[Context] = "plain"
-    ignore_failure: Optional[Union[IgnoreFailureItem, bool]] = None
-    commands: Optional[Commands] = None
+    path: str | None = None
+    content: str | None = None
+    source: SourceDef | None = None
+    encoding: Encoding | None = "plain"
+    group: str | None = "root"
+    owner: str | None = "root"
+    mode: str | None = "0644"
+    context: Context | None = "plain"
+    ignore_failure: IgnoreFailureItem | bool | None = None
+    commands: Commands | None = None
 
 
 @dataclass
@@ -148,6 +147,6 @@ class Model:
     Configuration input definition for ECS Files Composer
     """
 
-    files: Optional[Dict[str, FileDef]] = None
-    certificates: Optional[Certificates] = None
-    IamOverride: Optional[IamOverrideDef] = None
+    files: dict[str, FileDef] | None = None
+    certificates: Certificates | None = None
+    IamOverride: IamOverrideDef | None = None

@@ -2,6 +2,7 @@
 # Copyright 2020-2022 John Mille<john@compose-x.io>
 
 """Console script for ecs_files_composer."""
+
 import argparse
 import sys
 from os import environ
@@ -97,7 +98,7 @@ def main():
         config = init_config(
             env_var="ECS_CONFIG_CONTENT",
             decode_base64=bool(environ.get("DECODE_BASE64", False)),
-            context=environ.get("context", "jinja2"),
+            context=environ.get("CONTEXT", "jinja2"),
             print_generated_config=args.print_generated_config,
         )
     elif args.env_var:

@@ -35,14 +35,14 @@ dacite = "^1.9"
 [tool.poetry.group.dev.dependencies]
 placebo = "^0.10"
 datamodel-code-generator = {extras = ["http"], version = "^0.21"}
-black = ">=23.1,<25.0"
-isort = "^5.10.1"
+ruff = "^0.16"
 coverage = "^7.1"
 behave = "^1.2.6"
 pytest = "^7"
 watchdog = "^3.0"
 pre-commit = "^3.3"
 tbump = "^6.9.0"
+twine = "^6.0"
 
 
 [tool.poetry.scripts]
@@ -68,16 +68,27 @@ disable-timestamp = true
 use-subclass-enum = true
 output-model-type = "dataclasses.dataclass"
 
-[tool.black]
+[tool.ruff]
 line-length = 88
+src = ["ecs_files_composer", "tests"]
+target-version = "py310"
+extend-exclude = ["docs"]
 
-[tool.isort]
-profile = "black"
-multi_line_output = 3
-include_trailing_comma = true
-force_grid_wrap = 0
-use_parentheses = true
-known_first_party = "kelvin"
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I isort, UP pyupgrade, B bugbear,
+# C4 comprehensions, SIM simplify, RUF ruff-specific
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "RUF"]
+# Long ARN/regex literals cannot be wrapped; line length is handled by
+# ruff format instead.
+ignore = ["E501"]
+
+[tool.ruff.lint.pyupgrade]
+# Preserve typing.Optional/Union etc., matching the historical
+# pyupgrade --keep-runtime-typing pre-commit setting
+keep-runtime-typing = true
+
+[tool.ruff.lint.isort]
+known-first-party = ["ecs_files_composer"]
 
 [tool.coverage.run]
 source = ["ecs_files_composer"]

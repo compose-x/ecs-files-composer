@@ -3,7 +3,8 @@
 # Copyright 2020-2021 John Mille<john@compose-x.io>
 
 """Tests for `ecs_files_composer` package."""
-import json
+
+import os
 import uuid
 from base64 import b64encode
 from os import path
@@ -11,7 +12,6 @@ from os import path
 import boto3.session
 import pytest
 
-from ecs_files_composer import input
 from ecs_files_composer.ecs_files_composer import start_jobs
 
 HERE = path.abspath(path.dirname(__file__))
@@ -55,7 +55,7 @@ def simple_json_config_with_certs():
     return {
         "files": {
             "/tmp/test_raw.txt": {"content": raw_content},
-            f"/tmp/{str(uuid.uuid1())}/test.txt": {
+            f"/tmp/{uuid.uuid1()!s}/test.txt": {
                 "content": "THIS IS A ${SHELL:-test}\n"
             },
             "/tmp/dedoded.txt": {
@@ -97,6 +97,12 @@ def test_simple_job_import(simple_json_config):
     start_jobs(simple_json_config)
 
 
+@pytest.mark.skipif(
+    not (
+        os.environ.get("AWS_ACCESS_KEY_ID") and os.environ.get("AWS_SECRET_ACCESS_KEY")
+    ),
+    reason="No AWS credentials available",
+)
 def test_s3_files_simple(s3_files_config):
     start_jobs(s3_files_config)
     test_session = boto3.session.Session()

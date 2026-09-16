@@ -145,7 +145,7 @@ def using_resolve(resolve_string: str) -> str:
     return handle(resolve_string)
 
 
-def ec2_zone_id(subnet_id: str = None):
+def ec2_zone_id(subnet_id: str | None = None):
     """
     Defines which AWS ZoneID the container is into based on the subnet if provided, otherwise using EC2 Region API
     """

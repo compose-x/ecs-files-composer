@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ecs_files_composer.input import Model as Job
+    pass
 
 import pathlib
 import socket
@@ -14,7 +14,6 @@ from dataclasses import asdict
 from os import path
 from typing import Any
 
-from compose_x_common.compose_x_common import keyisset
 from dacite import from_dict
 from OpenSSL import crypto
 
