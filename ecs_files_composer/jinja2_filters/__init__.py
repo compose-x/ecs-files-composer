@@ -4,6 +4,7 @@
 """
 Package allowing to expand the Jinja filters to use.
 """
+
 import json
 import re
 from base64 import b64decode, b64encode
@@ -75,7 +76,7 @@ def from_metadata_to_flat_keys(metadata):
     return new_metadata
 
 
-def get_property(metadata, property_key, separator: str = None):
+def get_property(metadata, property_key, separator: str | None = None):
     if separator is None:
         separator = r"::"
     metadata_mapping = FlatterDict(metadata)

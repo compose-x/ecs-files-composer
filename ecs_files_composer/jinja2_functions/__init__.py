@@ -22,7 +22,7 @@ def env_var(key, value=None):
     return environ.get(key, value)
 
 
-def hostname(alternative_value: str = None) -> str:
+def hostname(alternative_value: str | None = None) -> str:
     try:
         import platform
 

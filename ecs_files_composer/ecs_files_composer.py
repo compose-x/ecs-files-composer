@@ -6,12 +6,10 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import asdict
 from enum import Enum
 from os import environ, path
 from tempfile import TemporaryDirectory
-from typing import TYPE_CHECKING, ByteString
 
 import yaml
 from dacite import Config, from_dict
@@ -35,7 +33,7 @@ def init_config(
     external_id=None,
     decode_base64=False,
     context=None,
-    override_folder: str = None,
+    override_folder: str | None = None,
     print_generated_config: bool = False,
 ):
     """Function to initialize the configuration as if it were a file itself"""

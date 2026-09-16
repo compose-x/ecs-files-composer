@@ -2,16 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 # Copyright 2020-2021 John Mille<john@compose-x.io>
 
-import json
-import uuid
-from base64 import b64encode
 from os import path
 
-import boto3.session
-import pytest
-
-from ecs_files_composer import input
-from ecs_files_composer.ecs_files_composer import start_jobs
 from ecs_files_composer.jinja2_filters import get_property
 
 HERE = path.abspath(path.dirname(__file__))

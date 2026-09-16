@@ -7,14 +7,12 @@ import re
 
 import boto3
 from boto3.session import Session
-from botocore.exceptions import ClientError
 
-from ecs_files_composer import input
 from ecs_files_composer.common import LOG
 from ecs_files_composer.envsubst import expandvars
 
 
-def create_session_from_creds(tmp_creds: dict, region: str = None):
+def create_session_from_creds(tmp_creds: dict, region: str | None = None):
     """
     Function to easily convert the AssumeRole reply into a boto3 session
     :param tmp_creds:
@@ -138,10 +136,10 @@ class S3Fetcher(AwsResourceHandler):
 
     def get_content(
         self,
-        s3_uri: str = None,
-        s3_bucket: str = None,
-        s3_key: str = None,
-        composex_uri: str = None,
+        s3_uri: str | None = None,
+        s3_bucket: str | None = None,
+        s3_key: str | None = None,
+        composex_uri: str | None = None,
     ):
         """
         Retrieves a file in a temp dir and returns content

@@ -27,7 +27,6 @@ from ecs_files_composer.input import (
     Encoding,
     FileDef,
     IgnoreFailureItem,
-    SourceDef,
 )
 from ecs_files_composer.jinja2_filters import JINJA_FILTERS
 from ecs_files_composer.jinja2_functions import JINJA_FUNCTIONS
@@ -54,7 +53,7 @@ class File(FileDef):
             dir_path = pathlib.Path(path.abspath(self.dir_path))
             dir_path.mkdir(parents=True, exist_ok=True)
         if self.commands and self.commands.pre:
-            warnings.warn("Commands are not yet implemented", Warning)
+            warnings.warn("Commands are not yet implemented", Warning, stacklevel=2)
         if (
             self.context
             and isinstance(self.context, Context)
@@ -284,7 +283,7 @@ class File(FileDef):
         cmd = ["chmod", self.mode, self.path]
         LOG.debug(f"{self.path} - {cmd}")
         try:
-            res = subprocess.run(
+            subprocess.run(
                 cmd,
                 text=True,
                 capture_output=True,
@@ -298,7 +297,7 @@ class File(FileDef):
         cmd = ["chown", f"{self.owner}:{self.group}", self.path]
         LOG.debug(f"{self.path} - {cmd}")
         try:
-            res = subprocess.run(
+            subprocess.run(
                 cmd,
                 text=True,
                 capture_output=True,

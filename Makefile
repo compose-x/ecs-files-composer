@@ -48,11 +48,16 @@ clean-test: ## remove test and coverage artifacts
 	rm -fr htmlcov/
 	rm -fr .pytest_cache
 
-lint: ## check style with flake8
-	flake8 ecs_files_composer tests
+lint: ## check style and formatting with ruff
+	ruff check ecs_files_composer tests
+	ruff format --check ecs_files_composer tests
+
+conform:
+	ruff check --fix ecs_files_composer tests || poetry run ruff check --fix ecs_files_composer tests
+	ruff format ecs_files_composer tests || poetry run ruff format ecs_files_composer tests
 
 test: ## run tests quickly with the default Python
-	pytest
+	poetry run pytest
 
 test-all: ## run tests on every Python version with tox
 	tox
@@ -70,7 +75,6 @@ docs: ## generate Sphinx HTML documentation, including API docs
 	$(MAKE) -C docs clean
 	$(MAKE) -C docs html
 	$(BROWSER) docs/_build/html/index.html
-
 
 publish-docs: docs
 	cd docs/_build/html && \
@@ -96,10 +100,6 @@ dist: clean ## builds source and wheel package
 install: clean data-model conform ## install the package to the active Python's site-packages
 	pip install . || (poetry install && pip install .)
 
-conform:
-	isort --profile black ecs_files_composer || poetry run isort --profile black ecs_files_composer
-	black ecs_files_composer tests || poetry run black ecs_files_composer tests
-	find ecs_files_composer -name "*.json" -type f  -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
 
 data-model:
 	datamodel-codegen || poetry run datamodel-codegen

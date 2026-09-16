@@ -50,8 +50,9 @@ jobs:
         run: |
           git clone --depth 1 --branch "$GIT_REF" \
             "$(printf '%s' "$GIT_SERVER" | sed "s#^https://#https://x-access-token:${GIT_TOKEN}@#")/$GIT_REPO.git" .
-      - name: Install flake8
-        run: python -m pip install --no-cache-dir flake8
+      - name: Install ruff
+        # Keep in sync with the dev dependency in pyproject.toml
+        run: python -m pip install --no-cache-dir ruff==0.16.6
       - name: Lint
         run: make lint
 
@@ -95,7 +96,7 @@ jobs:
           scripts/ci-cache.sh save "$CACHE_KEY" poetry.lock \
             "$VENV" /root/.cache/pypoetry /root/.cache/pip
       - name: Run tests
-        run: make test
+        run: poetry run make test
 
   docs:
     name: Docs build
@@ -131,7 +132,7 @@ jobs:
       - name: Build HTML docs
         env:
           BROWSER: ":"
-        run: make docs
+        run: poetry run make docs
 
   build:
     name: Package build

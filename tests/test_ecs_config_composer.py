@@ -3,7 +3,7 @@
 # Copyright 2020-2021 John Mille<john@compose-x.io>
 
 """Tests for `ecs_files_composer` package."""
-import json
+
 import uuid
 from base64 import b64encode
 from os import path
@@ -11,7 +11,6 @@ from os import path
 import boto3.session
 import pytest
 
-from ecs_files_composer import input
 from ecs_files_composer.ecs_files_composer import start_jobs
 
 HERE = path.abspath(path.dirname(__file__))
@@ -55,7 +54,7 @@ def simple_json_config_with_certs():
     return {
         "files": {
             "/tmp/test_raw.txt": {"content": raw_content},
-            f"/tmp/{str(uuid.uuid1())}/test.txt": {
+            f"/tmp/{uuid.uuid1()!s}/test.txt": {
                 "content": "THIS IS A ${SHELL:-test}\n"
             },
             "/tmp/dedoded.txt": {
