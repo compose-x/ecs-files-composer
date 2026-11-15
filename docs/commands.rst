@@ -55,16 +55,16 @@ However, file `/tmp/init/init.con` might not exist on the file system, so if it 
 
 .. code-block:: yaml
 
-files:
-  /tmp/testing/toto.txt:
-    content: |
-      HELLO YOU
-    context: plain
-    commands:
-      post:
-        - chown 1000:1000 -R /opt/files
-        - command: ls /tmp/
-          display_output: true
-        - command: cat /tmp/init/init.con
-          display_output: true
-          ignore_error: true
+    files:
+      /tmp/testing/toto.txt:
+        content: |
+          HELLO YOU
+        context: plain
+        commands:
+          post:
+            - chown 1000:1000 -R /opt/files
+            - command: ls /tmp/
+              display_output: true
+            - command: cat /tmp/init/init.con
+              display_output: true
+              ignore_error: true

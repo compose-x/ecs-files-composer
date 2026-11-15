@@ -48,18 +48,41 @@ CLI
 .. code-block:: bash
 
 
-    usage: ecs_files_composer [-h] [-f FILE_PATH | -e ENV_VAR | --from-ssm SSM_CONFIG | --from-s3 S3_CONFIG] [--role-arn ROLE_ARN] [_ ...]
+    usage: ecs_files_composer [-h] [-f FILE_PATH | -e ENV_VAR | --from-ssm SSM_CONFIG | --from-s3 S3_CONFIG | --from-secrets SECRET_CONFIG]
+                              [--role-arn ROLE_ARN] [--decode-base64] [--context {jinja2,plain}] [--override-init-folder FOLDER]
+                              [--dump-ecs-details] [--print-generated-config]
 
-    optional arguments:
-      -h, --help            show this help message and exit
-      -f FILE_PATH, --from-file FILE_PATH
-                            Configuration for execution from a file
-      -e ENV_VAR, --from-env-var ENV_VAR
-                            Configuration for execution is in an environment variable
-      --from-ssm SSM_CONFIG
-                            Configuration for execution is in an SSM Parameter
-      --from-s3 S3_CONFIG   Configuration for execution is in an S3
-      --role-arn ROLE_ARN   The Role ARN to use for the configuration initialization
+The configuration source is **mutually exclusive**: pick exactly one of ``-f/-e/--from-ssm/--from-s3/--from-secrets``.
+If none of these is given, ECS Files Composer falls back to the :ref:`ECS_CONFIG_CONTENT <config_env_vars>` environment variable.
+
+.. list-table:: Options
+   :widths: 25 75
+   :header-rows: 1
+
+   * - Option
+     - Description
+   * - ``-f``, ``--from-file`` *FILE_PATH*
+     - Configuration for execution from a local file (JSON or YAML).
+   * - ``-e``, ``--from-env-var`` *ENV_VAR*
+     - Name of the environment variable that holds the configuration.
+   * - ``--from-ssm`` *SSM_CONFIG*
+     - Name of the SSM Parameter that holds the configuration.
+   * - ``--from-s3`` *S3_CONFIG*
+     - S3 URI (``s3://bucket/key``) of the configuration object.
+   * - ``--from-secrets`` *SECRET_CONFIG*
+     - Secret id in AWS Secrets Manager that holds the configuration.
+   * - ``--role-arn`` *ROLE_ARN*
+     - IAM Role ARN to assume for retrieving the configuration itself.
+   * - ``--decode-base64``
+     - Set when the configuration content is base64 encoded.
+   * - ``--context`` *{jinja2,plain}*
+     - Renderer to apply to the configuration. Default is ``jinja2``.
+   * - ``--override-init-folder`` *FOLDER*
+     - Folder in which to write the intermediate rendered configuration file.
+   * - ``--dump-ecs-details``
+     - On startup, dump the ECS task/container metadata to stdout.
+   * - ``--print-generated-config``
+     - Print the generated (rendered) configuration.
 
 docker
 ----------------

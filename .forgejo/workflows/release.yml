@@ -1,12 +1,3 @@
-# Publish ecs-files-composer to PyPI when a v* tag is pushed.
-#
-# Requires the PYPI_TOKEN secret (API token scoped to the ecs-files-composer
-# project) to be set in the repository settings:
-#   Settings -> Secrets -> Actions -> PYPI_TOKEN
-#
-# Steps are plain shell: checkout is a shell git clone using the
-# job-scoped github.token -- no JS-based actions, only a stock python
-# container from the public ECR mirror of docker.io.
 name: Release
 
 on:
@@ -15,10 +6,77 @@ on:
       - "v*"
 
 jobs:
-  publish:
+  ci:
+    uses: ./.forgejo/workflows/ci.yml
+    # workflow_call expansion does not inherit the called workflow's
+    # job-level OIDC opt-in: it must be declared on the calling job.
+    enable-openid-connect: true
+    secrets:
+      RUNNER_IAM_ROLE_ARN: ${{ secrets.RUNNER_IAM_ROLE_ARN }}
+
+  lint:
+    uses: ./.forgejo/workflows/lint.yml
+
+  semver:
+    # Forgejo expressions have no regex function, so the semver evaluation
+    # happens in shell and is exposed as a job output for the docs job.
+    name: Check tag is proper semver
+    runs-on: ci-fedora
+    outputs:
+      publish_docs: ${{ steps.check.outputs.publish_docs }}
+    steps:
+      - name: Evaluate tag against x.y.z(-postN)
+        id: check
+        env:
+          GIT_TAG: ${{ github.ref_name }}
+        run: |
+          tag="${GIT_TAG#v}"
+          if printf '%s' "$tag" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-post[0-9]+)?$'; then
+            echo "publish_docs=true" >> "$GITHUB_OUTPUT"
+            echo "$tag is a proper semver release -- docs will be published"
+          else
+            echo "publish_docs=false" >> "$GITHUB_OUTPUT"
+            echo "$tag is a pre-release -- skipping docs publish"
+          fi
+
+  pypi:
     name: Build and publish to PyPI
-    runs-on: ubuntu-latest
+    needs: [ci, lint]
+    runs-on: ci-fedora
     timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        env:
+          GIT_SERVER: ${{ github.server_url }}
+          GIT_REPO: ${{ github.repository }}
+          GIT_TOKEN: ${{ github.token }}
+          GIT_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$GIT_REF" \
+            "$(printf '%s' "$GIT_SERVER" | sed "s#^https://#https://x-access-token:${GIT_TOKEN}@#")/$GIT_REPO.git" .
+      - name: Install Poetry
+        run: python -m pip install --no-cache-dir poetry -U
+      - name: Install dependencies
+        run: poetry install --with dev --no-interaction
+      - name: Build distributions
+        run: poetry build --no-interaction
+      - name: Check distributions
+        run: poetry run twine check dist/*
+      - name: Publish to PyPI
+        env:
+          POETRY_PYPI_TOKEN_PYPI: ${{ secrets.PYPI_TOKEN }}
+        run: poetry publish --no-interaction
+
+  docs:
+    name: Build and publish docs to S3
+    # Low-stakes artifact: a failed S3 sync is re-runnable, so this job is
+    # allowed to fail without marking the whole release as failed.
+    needs: [pypi, semver]
+    if: needs.semver.outputs.publish_docs == 'true'
+    continue-on-error: true
+    runs-on: ci-fedora
+    timeout-minutes: 20
+    enable-openid-connect: true
     container:
       image: public.ecr.aws/docker/library/python:3.12
     steps:
@@ -31,15 +89,17 @@ jobs:
         run: |
           git clone --depth 1 --branch "$GIT_REF" \
             "$(printf '%s' "$GIT_SERVER" | sed "s#^https://#https://x-access-token:${GIT_TOKEN}@#")/$GIT_REPO.git" .
-      - name: Install Poetry
-        run: python -m pip install --no-cache-dir poetry
+      - name: Assume AWS docs role via OIDC
+        uses: https://forgejo.ikigai.free/ews-network/forgejo-actions@v1
+        with:
+          role-to-assume: ${{ secrets.DOCS_IAM_ROLE_ARN }}
+          aws-region: eu-west-1
+      - name: Install Poetry and awscli
+        run: python -m pip install --no-cache-dir poetry awscli
       - name: Install dependencies
         run: poetry install --with dev --no-interaction
-      - name: Build distributions
-        run: poetry build --no-interaction
-      - name: Check distributions
-        run: poetry run twine check dist/*
-      - name: Publish to PyPI
+      - name: Build and publish docs to S3
         env:
-          POETRY_PYPI_TOKEN_PYPI: ${{ secrets.PYPI_TOKEN }}
-        run: poetry publish --no-interaction
+          BROWSER: ":"
+          DOCS_BUCKET: ${{ vars.DOCS_BUCKET }}
+        run: poetry run make publish-docs

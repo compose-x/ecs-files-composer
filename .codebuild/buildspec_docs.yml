@@ -4,12 +4,11 @@ env:
   shell: /bin/bash
   variables:
     USE_EPOCH: 0
-    PY_VERSION: 3.8
 
 phases:
   install:
     runtime-versions:
-      python: "$(echo $PY_VERSION)"
+      python: 3.14
     commands:
       - if [ -z ${AWS_ACCOUNT_ID+x} ]; then AWS_ACCOUNT_ID=$(aws sts get-caller-identity | jq -r .Account); fi
       - if ! [ -z ${CODEBUILD_RESOLVED_SOURCE_VERSION+x} ]; then COMMIT_HASH=${CODEBUILD_RESOLVED_SOURCE_VERSION::7}; fi
@@ -32,7 +31,7 @@ phases:
       - POETRY_BIN_DIR=$(dirname "${POETRY_BIN_FILE}")
       - PATH=$POETRY_BIN_DIR:$PATH
       - poetry env use system
-      - poetry install
+      - poetry install --with docs
       - POETRY_ENV=`poetry env info --path`
       - echo $POETRY_ENV
       - PATH=$POETRY_ENV/bin:$PATH

@@ -64,20 +64,21 @@ You can either clone the public repository:
 
 .. code-block:: console
 
-    $ git clone git://github.com/compose-x/ecs-files-composer
+    $ git clone https://github.com/compose-x/ecs-files-composer
 
 Or download the `tarball`_:
 
 .. code-block:: console
 
-    $ curl -OJL https://github.com/compose-x/ecs-files-composer/tarball/master
+    $ curl -OJL https://github.com/compose-x/ecs-files-composer/tarball/main
 
-Once you have a copy of the source, you can install it with:
+Once you have a copy of the source, you can install it with `Poetry`_:
 
 .. code-block:: console
 
-    $ python setup.py install
+    $ poetry install
 
 
 .. _Github repo: https://github.com/compose-x/ecs-files-composer
-.. _tarball: https://github.com/compose-x/ecs-files-composer/tarball/master
+.. _tarball: https://github.com/compose-x/ecs-files-composer/tarball/main
+.. _Poetry: https://python-poetry.org/docs/#installation

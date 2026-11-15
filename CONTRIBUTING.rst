@@ -64,12 +64,10 @@ Ready to contribute? Here's how to set up `ecs-files-composer` for local develop
 
     $ git clone git@github.com:your_name_here/ecs-files-composer.git
 
-3. Install your local copy into a virtualenv. Assuming you have virtualenvwrapper installed, this is how you set up your fork for local development::
+3. Install dependencies with poetry::
 
     $ cd ecs-files-composer/
-    $ python3 -m venv venv
-    $ source venv/bin/activate
-    $ python setup.py develop
+    $ poetry install
 
 4. Create a branch for local development::
 
@@ -77,14 +75,10 @@ Ready to contribute? Here's how to set up `ecs-files-composer` for local develop
 
    Now you can make your changes locally.
 
-5. When you're done making changes, check that your changes pass flake8 and the
-   tests, including testing other Python versions with tox::
+5. When you're done making changes, check that your changes pass the
+   tests::
 
-    $ flake8 ecs_files_composer tests
-    $ python setup.py test or pytest
-    $ tox
-
-   To get flake8 and tox, just pip install them into your virtualenv.
+    $ poetry run pytest
 
 6. Commit your changes and push your branch to GitHub::
 

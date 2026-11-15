@@ -134,6 +134,32 @@ AWS services.
     When running on ECS and storing the above configuration, you can use `AWS ECS Task Definition Secrets`_ which
     creates an environment variable for you. Therefore, you could just indicate to use that.
 
+.. _config_env_vars:
+
+Environment variables
+------------------------
+
+In addition to the configuration sources above, ECS Files Composer reads a few environment variables:
+
+.. list-table:: Environment variables
+   :widths: 30 70
+   :header-rows: 1
+
+   * - Variable
+     - Description
+   * - ``ECS_CONFIG_CONTENT``
+     - The default configuration source. Used when no ``--from-*`` flag is provided. Holds the raw (YAML or JSON) configuration.
+   * - ``DECODE_BASE64``
+     - When the default ``ECS_CONFIG_CONTENT`` source is used and this is set to a non-empty value, the content is treated as base64 encoded. (Prefer the ``--decode-base64`` flag when using an explicit source.)
+   * - ``context``
+     - Renderer to apply when the default ``ECS_CONFIG_CONTENT`` source is used. Defaults to ``jinja2``. Valid values are ``jinja2`` and ``plain``. (Prefer the ``--context`` flag when using an explicit source.)
+   * - ``CONFIG_IAM_ROLE_ARN``
+     - IAM Role ARN to assume in order to retrieve the configuration itself when it is stored in S3, SSM or Secrets Manager.
+   * - ``CONFIG_IAM_EXTERNAL_ID``
+     - External id to pass along with ``CONFIG_IAM_ROLE_ARN`` when assuming the role.
+   * - ``LOGLEVEL``
+     - Controls the log verbosity. Set to ``INFO`` or ``DEBUG``. Anything else falls back to ``DEBUG``.
+
 .. _input_schema:
 
 JSON Schema
@@ -292,6 +318,27 @@ So this would give us the following as a result.
 
 When running, ECS Compose-X (or ECS Files Composer) will not interpolate the environment variable and remove the **!**
 from the raw string and allow the environment variable **name** to remain intact once rendered.
+
+Default and conditional substitution
+------------------------------------
+
+In addition to plain ``${VAR}`` and the ``${!VAR}`` literal escape, ECS Files Composer supports two substitution
+modifiers (similar to POSIX shell parameter expansion):
+
+* ``${VAR:-default}`` — if ``VAR`` is unset or empty, ``default`` is used instead. The ``default`` portion is itself
+  evaluated, so it may contain further ``${...}`` references.
+* ``${VAR:+value}`` — expands to ``value``.
+
+.. code-block:: yaml
+
+    files:
+      /opt/app/config.yaml:
+        content: |-
+          region: ${AWS_REGION:-eu-west-1}
+          log_level: ${LOG_LEVEL:-info}
+
+In the example above, ``AWS_REGION`` and ``LOG_LEVEL`` are read from the container environment at runtime; when either
+is not set, the fallback after ``:-`` is used instead.
 
 .. _ECS Compose-X: https://docs.compose-x.io
 .. _AWS ECS Task Definition Secrets: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-properties-ecs-taskdefinition-containerdefinitions.html#cfn-ecs-taskdefinition-containerdefinition-secrets

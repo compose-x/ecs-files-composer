@@ -35,3 +35,8 @@ From Secrets Manager
 =====================
 
 .. include:: examples/secrets_compose.rst
+
+From URL
+=========
+
+.. include:: examples/url_compose.rst

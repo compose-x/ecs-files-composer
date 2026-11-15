@@ -96,9 +96,32 @@ Example to retrieve the Bootstrap servers for SASL + IAM for privately addressed
                 sasl.jaas.config=software.amazon.msk.auth.iam.IAMLoginModule required;
                 sasl.client.callback.handler.class=io.conduktor.aws.IAMClientCallbackHandler
 
+
+msk_endpoints
+----------------
+
+Returns the list of bootstrap brokers for an MSK cluster as a list, rewriting the port for each endpoint.
+
+Parameters
+
+* ``msk_arn``: the ARN of the MSK cluster.
+* ``broker_type``: the broker string key to read (see ``Response Syntax`` of `boto3.kafka.get_bootstrap_brokers`_).
+* ``endpoint_type``: the port to apply to each endpoint. ``JMX`` (default, port ``11001``) or ``NODE`` (port ``11002``).
+
+msk_cluster_zookeeper
+-----------------------
+
+Returns the Zookeeper connection string for an MSK cluster.
+
+Parameters
+
+* ``msk_arn``: the ARN of the MSK cluster.
+* ``with_tls``: when true, return ``ZookeeperConnectStringTls`` instead of the plaintext string. Defaults to ``false``.
+* ``as_list``: when true, return the comma separated endpoints as a list. Defaults to ``false``.
+
+
 from_ssm
 ----------
-
 Returns a value pulled from a SSM parameter.
 
 Parameters
@@ -113,6 +136,41 @@ Example
       testing:
         content: |
           my_value: {{ from_ssm('my/ssm/parameter') }}
+
+
+from_ssm_json
+--------------
+
+Retrieves an SSM parameter value and parses it as JSON. If the value is not valid JSON, an empty object (``{}``) is
+returned instead.
+
+Parameters
+
+* ``parameter_name``: The name of the SSM parameter to get the value from.
+
+Example
+
+.. code-block:: yaml
+
+    files:
+      testing:
+        content: |
+          my_json: {{ from_ssm_json('my/ssm/parameter') }}
+
+
+ec2_zone_id / subnet_zone_id
+------------------------------
+
+Returns the AWS Availability Zone ID for the container.
+
+Parameters
+
+* ``subnet_id``: An optional subnet id. When omitted, the zone is resolved from the ECS task/container metadata via
+  EC2 describe-subnets. When provided, the zone is looked up directly for that subnet.
+
+.. note::
+
+    ``subnet_zone_id`` is an alias for ``ec2_zone_id`` and behaves identically.
 
 
 Generic Functions
@@ -141,6 +199,25 @@ Example
           my_config_from_env_var: {{ env_var('ENV_VAR_NAME', "a default value") }}
 
 
+hostname
+----------
+
+Returns the container hostname as a string.
+
+Parameters
+
+* ``alternative_value``: A fallback value to use if the hostname cannot be determined.
+
+Example
+
+.. code-block:: yaml
+
+    files:
+      testing:
+        content: |
+          hostname: {{ hostname('localhost') }}
+
+
 ---------------
 Filters
 ---------------
@@ -162,6 +239,43 @@ to_json
 --------
 
 Renders an input into JSON
+
+
+base64encode
+-------------
+
+Returns the base64 encoding of the input value (as a UTF-8 string).
+
+Example
+
+.. code-block:: yaml
+
+    files:
+      testing:
+        content: |
+          encoded: {{ "my-secret-value" | base64encode }}
+
+
+base64decode
+-------------
+
+Decodes a base64 encoded value.
+
+.. warning::
+
+    This filter returns ``bytes``, not a string. When used directly in a template it will render the Python bytes
+    representation. Decode it to a string in your template if needed, for example by chaining with a custom filter,
+    or use ``base64encode`` when encoding is the goal.
+
+Example
+
+.. code-block:: yaml
+
+    files:
+      testing:
+        content: |
+          # renders as a bytes literal, see warning above
+          decoded: {{ "bXktc2VjcmV0LXZhbHVl" | base64decode }}
 
 
 .. _boto3.kafka.get_bootstrap_brokers: https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/kafka.html#Kafka.Client.get_bootstrap_brokers
