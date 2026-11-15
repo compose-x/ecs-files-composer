@@ -1,0 +1,105 @@
+# Build and publish the container image to AWS Public ECR.
+#
+# Replaces the CodeBuild pipeline (.codebuild/buildspec.yml):
+#
+# - tag push (v*): builds the image (Python 3.14) for linux/amd64 and
+#   linux/arm64 -- ARM64 is QEMU-emulated on the x86_64 runner via buildx
+#   + binfmt -- and pushes the manifest list to
+#   public.ecr.aws/compose-x/ecs-files-composer:<tag>.
+# - pull request: builds linux/amd64 only, published to the same public
+#   repository tagged nightly-<hash> where <hash> is the first 10
+#   characters of the PR head commit hash. Note this makes unreviewed PR
+#   code publicly pullable.
+#
+# Requires the ecr-publisher IAM role from .forgejo/aws/ci-roles.json
+# (deployed with PublicEcrRepositoryName=compose-x/ecs-files-composer)
+# and its ARN set as the ECR_IAM_ROLE_ARN repository secret.
+name: Image
+
+# OIDC must be enabled at the workflow level: when jobs are expanded via
+# workflow_call they fall back to this flag (see ci.yml note).
+enable-openid-connect: true
+
+on:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PUBLIC_REGISTRY: public.ecr.aws
+  PUBLIC_REPOSITORY: compose-x/ecs-files-composer
+
+jobs:
+  publish:
+    name: Build and publish image
+    runs-on: ci-fedora
+    timeout-minutes: 30
+    enable-openid-connect: true
+    steps:
+      - name: Check out repository
+        env:
+          GIT_SERVER: ${{ github.server_url }}
+          GIT_REPO: ${{ github.repository }}
+          GIT_TOKEN: ${{ github.token }}
+          GIT_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$GIT_REF" \
+            "$(printf '%s' "$GIT_SERVER" | sed "s#^https://#https://x-access-token:${GIT_TOKEN}@#")/$GIT_REPO.git" .
+
+      - name: Set image tag and platforms
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GIT_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" == "pull_request" ]; then
+            echo "IMAGE_TAG=nightly-$(git rev-parse --short=10 HEAD)" >> "$GITHUB_ENV"
+            echo "PLATFORMS=linux/amd64" >> "$GITHUB_ENV"
+          else
+            echo "IMAGE_TAG=${GIT_REF}" >> "$GITHUB_ENV"
+            echo "PLATFORMS=linux/amd64,linux/arm64" >> "$GITHUB_ENV"
+          fi
+          echo "IMAGE_TAG is ${IMAGE_TAG:-}(set above), PLATFORMS is ${PLATFORMS:-}"
+
+      - name: Assume AWS ECR publisher role via OIDC
+        uses: https://forgejo.ikigai.free/ews-network/forgejo-actions@v1
+        with:
+          role-to-assume: ${{ secrets.ECR_IAM_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Install AWS CLI
+        run: command -v aws >/dev/null 2>&1 || python -m pip install --no-cache-dir awscli
+
+      - name: Log in to AWS Public ECR
+        run: |
+          aws ecr-public get-login-password --region us-east-1 \
+            | docker login --username AWS --password-stdin "${PUBLIC_REGISTRY}"
+
+      - name: Set up QEMU for arm64 builds
+        if: github.event_name == 'push'
+        run: docker run --privileged --rm tonistiigi/binfmt:latest --install arm64
+
+      - name: Create buildx builder
+        run: |
+          docker buildx create --name efc-multiarch --driver docker-container --use
+          docker buildx inspect --bootstrap
+
+      - name: Build and push image
+        run: |
+          docker buildx build \
+            --platform "${PLATFORMS}" \
+            --build-arg PY_VERSION=3.14 \
+            --tag "${PUBLIC_REGISTRY}/${PUBLIC_REPOSITORY}:${IMAGE_TAG}" \
+            --provenance=false \
+            --push \
+            .
+
+      - name: Clean up
+        if: always()
+        run: |
+          docker buildx rm efc-multiarch || true
+          docker logout "${PUBLIC_REGISTRY}" || true
