@@ -9,9 +9,16 @@ enable-openid-connect: true
 on:
   push:
     branches: [main]
+    paths-ignore:
+      # Docs-only changes can't affect tests or the package build.
+      - "docs/**"
   pull_request:
+    paths-ignore:
+      - "docs/**"
   workflow_dispatch:
   workflow_call:
+# NB: paths filters only apply to push/pull_request. The release workflow
+# runs this via workflow_call, which always runs in full.
 
 concurrency:
   group: ci-${{ github.ref }}
