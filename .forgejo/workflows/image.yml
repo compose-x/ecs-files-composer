@@ -25,6 +25,13 @@ on:
     tags:
       - "v*"
   pull_request:
+    paths-ignore:
+      # Neither docs nor tests make it into the image: skip PR image
+      # builds for changes touching only those. NB: paths filters are
+      # deliberately NOT set on the tag push -- releases must always
+      # build.
+      - "docs/**"
+      - "tests/**"
 
 concurrency:
   group: image-${{ github.ref }}
@@ -73,7 +80,8 @@ jobs:
 
       - name: Install AWS CLI
         run: command -v aws >/dev/null 2>&1 || python -m pip install --no-cache-dir awscli
-
+      - name: debug
+        run: aws sts get-caller-identity
       - name: Log in to AWS Public ECR
         run: |
           aws ecr-public get-login-password --region us-east-1 \
